@@ -59,51 +59,47 @@ trainX, testX, trainY, testY = readImageDirectory("Chakrabarty", {"yes":1, "no":
 trainY = tf.keras.utils.to_categorical(trainY)
 testY  = tf.keras.utils.to_categorical(testY)
 
+
+
+
+
 #print("DBG2: ", trainX.shape)
 #print("DBG2: ", trainY.shape)
 #print("DBG2: ", testX.shape)
 #print("DBG2: ", testY.shape)
 
-
 ### 2) Build the ANN model -- a four-layer CNN
-
 # Start the model
+
+
+
 model = tf.keras.models.Sequential()
 
-data_augmentation = tf.keras.models.Sequential([
-   tf.keras.layers.RandomFlip("horizontal_and_vertical"),
-   tf.keras.layers.RandomRotation(0.4),
-])
+model.add( tf.keras.layers.RandomFlip("horizontal_and_vertical"))
+model.add( tf.keras.layers.RandomRotation(0.2) )
 
-# Add a convolutional layer that takes in tensors 224x224x3, and reads
-# it using 50 filters of size 3x3.  Make the activation function
-# a rectified linear unit.
-model.add( tf.keras.layers.Conv2D(50,\
-                                  (4, 4),\
-                                  activation="relu",\
-                                  input_shape=(224, 224, 3)) )
+model.add( tf.keras.layers.Conv2D(32,(3, 3), activation="relu", input_shape=(224, 224, 3), name="conv_1"))
+model.add( tf.keras.layers.MaxPooling2D((2,2), name="maxpool_1"))
 
+model.add( tf.keras.layers.Conv2D(32,(3, 3), activation="relu", name="conv_2") )
+model.add( tf.keras.layers.MaxPooling2D((2,2), name="maxpool_2"))
 
-# Add a layer that finds the maximum value in each 2x2 filter and reduces
-# the image using this pooling method to a smaller image.
-model.add( tf.keras.layers.MaxPooling2D((2,2)))
+model.add( tf.keras.layers.Conv2D(32,(3, 3), activation="relu", name="conv_3") )
+model.add( tf.keras.layers.MaxPooling2D((2,2), name="maxpool_3"))
 
-# Maybe we've got the feature selection we need, so flatten the image
-# to a 1D vector.  After this, it's just straight-forward MLP.
+model.add( tf.keras.layers.Conv2D(32,(3, 3), activation="relu", name="conv_4") )
+model.add( tf.keras.layers.MaxPooling2D((2,2), name="maxpool_4"))
+
 model.add( tf.keras.layers.Flatten() )
-
 model.add( tf.keras.layers.Dropout(0.5) )
 
-
-# Make a middle layer of 20 nodes, each using rectified linear activation
+model.add( tf.keras.layers.Dense(512, activation="relu") )
 model.add( tf.keras.layers.Dense(128, activation="relu") )
-
-# Make the output size 2. Let's softmax the activation so
-# we get probabilities in the end.
 model.add( tf.keras.layers.Dense(2, activation="softmax") )
 
-# Let's see what the model looks like:
-print(model.summary())
+
+
+
 
 
 ### 3) Train the Model
@@ -122,13 +118,16 @@ opt = tf.keras.optimizers.SGD(learning_rate=0.01)
 #  * Report the performance during learning using accuracy
 model.compile( optimizer=opt, loss=lossFunction, metrics=['accuracy'])
 
+model.fit(trainX,trainY)
+model.summary()
 
 
 
 
 
 # Perform the induction
-trainingHistory = model.fit(trainX, trainY, epochs=60)
+trainingHistory = model.fit(trainX, trainY, epochs=250)
+
 
 
 ### 4) Evaluate the Model on the Test Data
