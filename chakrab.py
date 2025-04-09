@@ -69,6 +69,7 @@ testY  = tf.keras.utils.to_categorical(testY)
 #print("DBG2: ", testY.shape)
 
 ### 2) Build the ANN model -- a four-layer CNN
+# Add augmentation to the dataset to help with overfitting.
 # Start the model
 
 
