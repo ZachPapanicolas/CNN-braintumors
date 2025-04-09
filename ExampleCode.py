@@ -4,6 +4,7 @@ os.environ['TF_CPP_MIN_LOG_LEVEL'] = '3'
 import tensorflow as tf
 import numpy as np
 
+
 import sklearn.model_selection as sklearnmodels
 
 
@@ -69,6 +70,11 @@ testY  = tf.keras.utils.to_categorical(testY)
 # Start the model
 model = tf.keras.models.Sequential()
 
+data_augmentation = tf.keras.models.Sequential([
+   tf.keras.layers.RandomFlip("horizontal_and_vertical"),
+   tf.keras.layers.RandomRotation(0.4),
+])
+
 # Add a convolutional layer that takes in tensors 224x224x3, and reads
 # it using 50 filters of size 3x3.  Make the activation function
 # a rectified linear unit.
@@ -77,16 +83,20 @@ model.add( tf.keras.layers.Conv2D(50,\
                                   activation="relu",\
                                   input_shape=(224, 224, 3)) )
 
+
 # Add a layer that finds the maximum value in each 2x2 filter and reduces
 # the image using this pooling method to a smaller image.
-model.add( tf.keras.layers.MaxPooling2D((2, 2)) )
+model.add( tf.keras.layers.MaxPooling2D((2,2)))
 
 # Maybe we've got the feature selection we need, so flatten the image
 # to a 1D vector.  After this, it's just straight-forward MLP.
 model.add( tf.keras.layers.Flatten() )
 
+model.add( tf.keras.layers.Dropout(0.5) )
+
+
 # Make a middle layer of 20 nodes, each using rectified linear activation
-model.add( tf.keras.layers.Dense(20, activation="relu") )
+model.add( tf.keras.layers.Dense(128, activation="relu") )
 
 # Make the output size 2. Let's softmax the activation so
 # we get probabilities in the end.
@@ -103,7 +113,7 @@ print(model.summary())
 lossFunction = tf.keras.losses.CategoricalCrossentropy()
 
 # Set the optimizer as a stochastic gradient descent method with
-# a larning rate of 0.01
+# a learning rate of 0.01
 opt = tf.keras.optimizers.SGD(learning_rate=0.01)
 
 # Set the model for training
@@ -112,12 +122,16 @@ opt = tf.keras.optimizers.SGD(learning_rate=0.01)
 #  * Report the performance during learning using accuracy
 model.compile( optimizer=opt, loss=lossFunction, metrics=['accuracy'])
 
+
+
+
+
+
 # Perform the induction
-trainingHistory = model.fit(trainX, trainY, epochs=10)
+trainingHistory = model.fit(trainX, trainY, epochs=60)
 
 
 ### 4) Evaluate the Model on the Test Data
 
 # Show the testing accuracy over the un-thresholded model:
 model.evaluate(testX, testY)
-
